@@ -3,6 +3,7 @@ import {
   Client,
   GatewayIntentBits,
   MessageFlags,
+  PermissionFlagsBits,
   REST,
   Routes,
   SlashCommandBuilder,
@@ -11,6 +12,7 @@ import { AppError, diagnostic, safeError, type Actor } from "./types.js";
 import type { Config } from "./config.js";
 import type { Run, Store } from "./store.js";
 import type { Assistant } from "./assistant.js";
+import { Verification } from "./verification.js";
 
 export function identity(
   store: Store,
@@ -18,15 +20,20 @@ export function identity(
   platform: "slack" | "discord",
   workspace: string,
   user: string,
+  verification?: Verification,
 ): Actor {
   const mapping = config.identities.find(
     (i) =>
       i.platform === platform && i.workspace === workspace && i.user === user,
   );
+  if (!mapping && platform === "discord") {
+    const verified = verification?.actor(workspace, user);
+    if (verified) return verified;
+  }
   if (!mapping)
     throw new AppError(
       403,
-      "Your account is not enrolled. Ask the bot administrator.",
+      "Your account is not enrolled. Ask the bot administrator or use /verify requirements in Discord.",
     );
   return store.user(mapping.principal);
 }
@@ -265,6 +272,7 @@ export async function startDiscord(
     application = process.env.DISCORD_APPLICATION_ID;
   if (!application)
     throw new AppError(400, "DISCORD_APPLICATION_ID is required");
+  const verification = new Verification(store);
   const rest = new REST({ version: "10" }).setToken(token);
   const commands = [
     new SlashCommandBuilder()
@@ -278,6 +286,111 @@ export async function startDiscord(
       )
       .toJSON(),
   ];
+  commands.push(
+    new SlashCommandBuilder()
+      .setName("verify")
+      .setDescription("Verify your account or manage server verification")
+      .addSubcommand((s) =>
+        s
+          .setName("requirements")
+          .setDescription("Show this server's verification requirements"),
+      )
+      .addSubcommand((s) =>
+        s
+          .setName("apply")
+          .setDescription("Apply for access; your response is private")
+          .addStringOption((o) =>
+            o
+              .setName("email")
+              .setDescription("Your work email address")
+              .setMaxLength(254),
+          )
+          .addStringOption((o) =>
+            o
+              .setName("evidence")
+              .setDescription(
+                "Answers or evidence requested by the administrator",
+              )
+              .setMaxLength(1000),
+          ),
+      )
+      .addSubcommand((s) =>
+        s
+          .setName("confirm")
+          .setDescription("Confirm ownership of your email")
+          .addStringOption((o) =>
+            o
+              .setName("code")
+              .setDescription("Code received by email")
+              .setRequired(true)
+              .setMaxLength(6),
+          ),
+      )
+      .addSubcommand((s) =>
+        s.setName("status").setDescription("Show your application status"),
+      )
+      .addSubcommand((s) =>
+        s
+          .setName("configure")
+          .setDescription(
+            "Admins: set verification rules; existing applicants must reverify",
+          )
+          .addBooleanOption((o) =>
+            o
+              .setName("approval")
+              .setDescription("Require administrator approval")
+              .setRequired(true),
+          )
+          .addStringOption((o) =>
+            o
+              .setName("domains")
+              .setDescription("Allowed email domains, separated by commas")
+              .setMaxLength(1000),
+          )
+          .addStringOption((o) =>
+            o
+              .setName("criteria")
+              .setDescription("Custom requirements for administrator review")
+              .setMaxLength(1000),
+          )
+          .addStringOption((o) =>
+            o
+              .setName("role")
+              .setDescription(
+                "OpenBot role after verification (default: reader)",
+              )
+              .addChoices(
+                { name: "Reader", value: "reader" },
+                { name: "Member", value: "member" },
+              ),
+          ),
+      )
+      .addSubcommand((s) =>
+        s
+          .setName("pending")
+          .setDescription("Admins: list applications awaiting review"),
+      )
+      .addSubcommand((s) =>
+        s
+          .setName("review")
+          .setDescription("Admins: approve, reject or revoke an application")
+          .addUserOption((o) =>
+            o.setName("user").setDescription("Applicant").setRequired(true),
+          )
+          .addStringOption((o) =>
+            o
+              .setName("decision")
+              .setDescription("Decision")
+              .setRequired(true)
+              .addChoices(
+                { name: "Approve", value: "approve" },
+                { name: "Reject", value: "reject" },
+                { name: "Revoke", value: "revoke" },
+              ),
+          ),
+      )
+      .toJSON(),
+  );
   // Only this application's named command is upserted; do not replace other commands.
   for (const command of commands)
     await rest.post(Routes.applicationCommands(application), { body: command });
@@ -285,17 +398,105 @@ export async function startDiscord(
   client.on("interactionCreate", async (interaction) => {
     if (
       !interaction.isChatInputCommand() ||
-      interaction.commandName !== "companion"
+      !["companion", "verify"].includes(interaction.commandName)
     )
       return;
     try {
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      if (interaction.commandName === "verify") {
+        if (!interaction.guildId)
+          throw new AppError(
+            400,
+            "Use /verify inside the Discord server you want to join",
+          );
+        const guild = interaction.guildId,
+          user = interaction.user.id;
+        const command = interaction.options.getSubcommand();
+        let answer: string;
+        if (["configure", "pending", "review"].includes(command)) {
+          if (
+            !interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)
+          )
+            throw new AppError(
+              403,
+              "Discord Manage Server permission is required",
+            );
+          const admin = identity(
+            store,
+            config,
+            "discord",
+            guild,
+            user,
+            verification,
+          );
+          if (command === "configure") {
+            verification.configure(admin, guild, {
+              domains: (interaction.options.getString("domains") ?? "")
+                .split(",")
+                .map((d) => d.trim())
+                .filter(Boolean),
+              criteria: interaction.options.getString("criteria") ?? "",
+              approval: interaction.options.getBoolean("approval", true),
+              role: interaction.options.getString("role") ?? "reader",
+            });
+            answer =
+              "Verification rules saved. Previously self-verified users must apply again. Use /verify requirements to view the rules.";
+          } else if (command === "pending") {
+            answer = JSON.stringify(
+              verification.pending(admin, guild),
+              null,
+              2,
+            );
+          } else {
+            answer = verification.review(
+              admin,
+              guild,
+              interaction.options.getUser("user", true).id,
+              interaction.options.getString("decision", true),
+            );
+          }
+        } else if (command === "requirements") {
+          const policy = verification.policy(guild);
+          answer = policy
+            ? `Email domains: ${policy.domains.join(", ") || "not required"}\nAdmin approval: ${policy.approval ? "required" : "not required"}\nCriteria: ${policy.criteria || "none"}\nOpenBot role: ${policy.role}\nUse /verify apply to start.`
+            : "Verification is not configured. Ask the bot administrator.";
+        } else if (command === "apply") {
+          answer = await verification.apply(
+            guild,
+            user,
+            interaction.options.getString("email") ?? "",
+            interaction.options.getString("evidence") ?? "",
+          );
+        } else if (command === "confirm") {
+          answer = verification.confirm(
+            guild,
+            user,
+            interaction.options.getString("code", true),
+          );
+        } else {
+          answer = `Verification status: ${verification.status(guild, user)}`;
+        }
+        await interaction.editReply({
+          content: answer.slice(0, 1950),
+          allowedMentions: { parse: [] },
+        });
+        if (answer.length > 1950)
+          await interaction.followUp({
+            files: [
+              { attachment: Buffer.from(answer), name: "verification.txt" },
+            ],
+            flags: MessageFlags.Ephemeral,
+            allowedMentions: { parse: [] },
+          });
+        return;
+      }
       const actor = identity(
         store,
         config,
         "discord",
         interaction.guildId ?? "dm",
         interaction.user.id,
+        verification,
       );
       const answer = await chatCommand(
         store,

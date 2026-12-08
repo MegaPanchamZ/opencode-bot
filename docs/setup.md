@@ -98,9 +98,31 @@ Built-in commands accept either `/` or `!` as a prefix:
 ### Discord
 
 - **Environment variables:** `DISCORD_TOKEN` and `DISCORD_APPLICATION_ID` (both required when enabling Discord).
-- **Discord app settings:** install the app with application commands enabled. The bot uses only the default `Guilds` gateway intent (no privileged Message Content intent) and upserts only its global `/companion message:…` slash command on startup without overwriting other commands. See [Discord interactions](https://docs.discord.com/developers/interactions/receiving-and-responding).
+- **Discord app settings:** install the app with application commands enabled. The bot uses only the default `Guilds` gateway intent (no privileged Message Content intent) and upserts its global `/companion message:…` and `/verify` slash commands on startup without overwriting other commands. See [Discord interactions](https://docs.discord.com/developers/interactions/receiving-and-responding).
 - **Identity mapping:** set `workspace` to the Discord guild (server) ID for server channels, or the literal string `"dm"` for direct messages, and `user` to the Discord user ID.
 - **Audience and replies:** guild interactions run in **shared** (organisation-only) context; DM interactions run in **private** context. All replies are deferred ephemerally with mention parsing disabled. Replies longer than 1,950 characters are truncated inline and followed up with an ephemeral `companion-answer.txt` attachment containing the full text. Pass commands inside the `message` option (for example `/companion message:/help` or `/companion message:/stop`).
+
+### Discord self-service verification
+
+Server administrators can require proof of a company email address, manual review against custom criteria, or both. This grants an **OpenBot role and bot access** in that server; it does not assign Discord roles or change channel permissions.
+
+1. Bootstrap an OpenBot `admin` with `user:add`, and map their Discord guild/user IDs to that principal in `config.json` as above. Restart the bot. Managing verification requires both an enrolled OpenBot administrator in the organisation and Discord's **Manage Server** permission.
+2. Run `/verify configure approval:true domains:company.com criteria:Provide your employee number role:reader`. Domains are comma-separated exact domains; subdomains must be listed separately. Omit domains for manual review only, or set `approval:false` with domains for automatic email-based enrollment. Custom criteria always require manual approval. Verified users can receive only `reader` (default) or `member`.
+3. Users run `/verify requirements`, then `/verify apply email:alice@company.com evidence:Employee 42`. Applications and codes are submitted through ephemeral slash-command replies. For email checks, users run `/verify confirm code:123456` with the code delivered to their inbox.
+4. Administrators use `/verify pending` to see email addresses and submitted evidence, then `/verify review user:@alice decision:approve` (or `reject`). `/verify status` shows the applicant their status. `/verify review user:@alice decision:revoke` disables the generated OpenBot account and cancels its active runs.
+
+Configure email delivery on the host before enabling domain checks:
+
+```bash
+VERIFICATION_MAIL_URL=https://your-mail-relay.example/send
+VERIFICATION_MAIL_TOKEN=your-relay-secret
+```
+
+The operator must supply an HTTPS mail relay that accepts `POST` JSON `{ "to": "alice@company.com", "subject": "OpenBot verification code", "text": "..." }` and returns a successful HTTP status after accepting delivery. `VERIFICATION_MAIL_TOKEN`, if set, is sent as a Bearer credential. Configure the sender identity and mail provider in that relay. No email provider is bundled. Without a relay, email verification fails closed; manual approval remains available. Codes are never returned in Discord or written to application diagnostics.
+
+Codes expire after 10 minutes, are stored hashed, allow five attempts, and become unusable after confirmation. Applications require a one-minute cooldown and allow five requests per hour per Discord user or email address within a server. Rules and applications persist in the SQLite database. Custom evidence is evaluated by an administrator, so criteria should explain what proof the user should submit.
+
+Saving rules requires previously self-verified users to apply again. Their generated principal is retained to preserve account data, and the configured role is applied on approval. A disabled or revoked account requires administrator approval before it can regain access, even with an automatic email policy. Verification is scoped to one guild and does not grant DM access. Explicit identities in `config.json` remain trusted, manually enrolled accounts and take precedence over self-service verification; remove those mappings if those users should be subject to verification. Email verification proves ownership of an address, not legal identity.
 
 ## Roles, CLI, and HTTP API
 
