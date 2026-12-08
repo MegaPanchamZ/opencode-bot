@@ -1,0 +1,47 @@
+{
+  "name": "opencode-bot",
+  "version": "1.0.0",
+  "description": "Self-hosted organisation companion with scoped knowledge and isolated execution",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "cli": "tsx src/cli.ts",
+    "build": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true })\" && tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "test:sandbox": "RUN_SANDBOX_TESTS=1 tsx --test test/sandbox.test.ts",
+    "check": "npm run typecheck && npm test",
+    "sandbox:build": "docker build -t org-companion-sandbox:local sandbox"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MegaPanchamZ/opencode-bot.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/MegaPanchamZ/opencode-bot/issues"
+  },
+  "homepage": "https://github.com/MegaPanchamZ/opencode-bot#readme",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@opencode/client": "2.4.6",
+    "@slack/bolt": "5.2.0",
+    "discord.js": "14.28.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "prettier": "3.10.2",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}
