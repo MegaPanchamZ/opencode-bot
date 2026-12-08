@@ -1,0 +1,83 @@
+<svg width="1200" height="320" viewBox="0 0 1200 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1E1B1B" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="fade" x1="0" y1="0" x2="1200" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#131010" stop-opacity="0"/>
+      <stop offset="65%" stop-color="#131010" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#131010" stop-opacity="0.85"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1200" height="320" fill="#131010"/>
+  <rect width="1200" height="320" fill="url(#grid)"/>
+  <rect width="1200" height="320" fill="url(#fade)"/>
+  <rect x="0.5" y="0.5" width="1199" height="319" stroke="#2B2727"/>
+
+  <!-- Architectural corner ticks -->
+  <path d="M20 28V20H28M1180 28V20H1172M20 292V300H28M1180 292V300H1172" stroke="#4B4646" stroke-width="1.5"/>
+
+  <!-- Logo frame -->
+  <rect x="72" y="64" width="192" height="192" fill="#131010" stroke="#2F2B2B" stroke-width="1.5"/>
+  <rect x="69.5" y="61.5" width="5" height="5" fill="#5A5858"/>
+  <rect x="261.5" y="61.5" width="5" height="5" fill="#5A5858"/>
+  <rect x="69.5" y="253.5" width="5" height="5" fill="#5A5858"/>
+  <rect x="261.5" y="253.5" width="5" height="5" fill="#5A5858"/>
+
+  <!-- Option 3 OpenCode B mark -->
+  <g transform="translate(72 64) scale(0.375)">
+    <path d="M336 176V232H176V176H336ZM336 316V372H176V316H336Z" fill="#5A5858"/>
+    <path d="M128 92H336V140H176V232H336V280H176V372H336V420H128V92ZM336 140H384V232H336V140ZM336 280H384V372H336V280Z" fill="#FFFFFF"/>
+  </g>
+
+  <!-- Vertical divider -->
+  <line x1="308" y1="64" x2="308" y2="256" stroke="#2B2727" stroke-width="1"/>
+
+  <!-- Eyebrow label -->
+  <text x="348" y="84" fill="#8C8585" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="500" letter-spacing="2.2">SELF-HOSTED ORGANISATION COMPANION  ·  MIT</text>
+
+  <!-- OpenCode-grid vector wordmark: "openbot" -->
+  <g transform="translate(348 102) scale(1.65)">
+    <!-- o -->
+    <path d="M18 30H6V18H18V30Z" fill="#4B4646"/>
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M24 36H0V6H24V36ZM18 12H6V30H18V12Z" fill="#B7B1B1"/>
+    <!-- p -->
+    <path d="M48 30H36V18H48V30Z" fill="#4B4646"/>
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M54 36H36V42H30V6H54V36ZM36 30H48V12H36V30Z" fill="#B7B1B1"/>
+    <!-- e -->
+    <path d="M84 24V30H66V24H84Z" fill="#4B4646"/>
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M84 24H66V30H84V36H60V6H84V24ZM66 18H78V12H66V18Z" fill="#B7B1B1"/>
+    <!-- n -->
+    <path d="M108 36H96V18H108V36Z" fill="#4B4646"/>
+    <path d="M108 12H96V36H90V6H108V12ZM114 36H108V12H114V36Z" fill="#B7B1B1"/>
+    <!-- b -->
+    <path d="M138 30H126V18H138V30Z" fill="#4B4646"/>
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M120 0H126V6H144V36H120V0ZM138 12H126V30H138V12Z" fill="#F1ECEC"/>
+    <!-- o -->
+    <path d="M168 30H156V18H168V30Z" fill="#4B4646"/>
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M174 36H150V6H174V36ZM168 12H156V30H168V12Z" fill="#F1ECEC"/>
+    <!-- t -->
+    <path d="M204 30H186V18H204V30Z" fill="#4B4646"/>
+    <path d="M180 0H186V6H204V12H186V30H204V36H180V0Z" fill="#F1ECEC"/>
+  </g>
+
+  <!-- Subtitle -->
+  <text x="348" y="204" fill="#A69F9F" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18.5" font-weight="400">Scoped organisation knowledge, private memory, and isolated execution.</text>
+
+  <!-- Capability tags -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="12.5" font-weight="500">
+    <rect x="348" y="224" width="222" height="32" fill="#1B1818" stroke="#332F2F"/>
+    <text x="459" y="244.5" text-anchor="middle" fill="#D4CFCF">Browser · Slack · Discord</text>
+
+    <rect x="582" y="224" width="158" height="32" fill="#1B1818" stroke="#332F2F"/>
+    <text x="661" y="244.5" text-anchor="middle" fill="#D4CFCF">Source Receipts</text>
+
+    <rect x="752" y="224" width="152" height="32" fill="#1B1818" stroke="#332F2F"/>
+    <text x="828" y="244.5" text-anchor="middle" fill="#D4CFCF">Docker Sandbox</text>
+
+    <rect x="916" y="224" width="130" height="32" fill="#1B1818" stroke="#332F2F"/>
+    <text x="981" y="244.5" text-anchor="middle" fill="#D4CFCF">Scoped MCP</text>
+  </g>
+</svg>

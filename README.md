@@ -1,4 +1,8 @@
-# Organisation Companion
+<p align="center">
+  <img src="assets/banner.svg" alt="OpenBot — Self-hosted organisation companion" width="100%">
+</p>
+
+# OpenBot
 
 A self-hosted assistant for your team's documents and marketing assets. Use it in a browser, Slack, or Discord.
 

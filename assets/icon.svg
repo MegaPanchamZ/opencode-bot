@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#16a34a"/>
-  <text x="32" y="32" dy="0.35em" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="26" font-weight="600" fill="#ffffff">OB</text>
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="512" height="512" fill="#131010"/>
+  <path d="M336 176V232H176V176H336ZM336 316V372H176V316H336Z" fill="#5A5858"/>
+  <path d="M128 92H336V140H176V232H336V280H176V372H336V420H128V92ZM336 140H384V232H336V140ZM336 280H384V372H336V280Z" fill="#FFFFFF"/>
 </svg>
